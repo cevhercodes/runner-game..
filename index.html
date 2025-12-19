@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<title>Runner Game</title>
+
+<style>
+body{
+  margin:0;
+  background:#8fd3ff;
+  overflow:hidden;
+  font-family:Arial;
+  touch-action:manipulation;
+}
+
+#player{
+  width:50px;
+  height:50px;
+  background:red;
+  position:absolute;
+  left:50px;
+  bottom:20px;
+}
+
+.obstacle{
+  width:40px;
+  height:40px;
+  background:green;
+  position:absolute;
+  bottom:20px;
+}
+
+#score{
+  position:fixed;
+  top:10px;
+  left:10px;
+  font-size:22px;
+  z-index:10;
+}
+
+#overlay{
+  display:none;
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,0.6);
+  z-index:999;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  color:white;
+}
+
+#restart{
+  font-size:24px;
+  padding:15px 30px;
+  margin-top:20px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="score">Score: 0</div>
+<div id="player"></div>
+<div class="obstacle" id="ob1"></div>
+
+<div id="overlay">
+  <h1>GAME OVER</h1>
+  <button id="restart">Yenidən başla</button>
+</div>
+
+<script>
+// ===== F5 + Ctrl+R BLOK =====
+document.addEventListener("keydown", e=>{
+  if(e.key==="F5" || (e.ctrlKey && e.key==="r")){
+    e.preventDefault();
+  }
+});
+
+// ===== ELEMENTLƏR =====
+const player=document.getElementById("player");
+const obstacle=document.getElementById("ob1");
+const scoreEl=document.getElementById("score");
+const overlay=document.getElementById("overlay");
+const restartBtn=document.getElementById("restart");
+
+// ===== DƏYİŞƏNLƏR =====
+let y, v, obsX, speed, score, gameOver;
+let audioCtx=null;
+
+// ===== SƏS =====
+function initAudio(){
+  if(!audioCtx){
+    audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  }
+}
+function beep(freq,time){
+  if(!audioCtx) return;
+  const o=audioCtx.createOscillator();
+  const g=audioCtx.createGain();
+  o.frequency.value=freq;
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start();
+  g.gain.exponentialRampToValueAtTime(0.0001,audioCtx.currentTime+time);
+}
+
+// ===== BAŞLA =====
+function start(){
+  y=20; v=0;
+  obsX=window.innerWidth;
+  speed=6;
+  score=0;
+  gameOver=false;
+  scoreEl.textContent="Score: 0";
+  overlay.style.display="none";
+  loop();
+}
+
+// ===== TULLANMA =====
+function jump(){
+  initAudio();
+  if(y===20 && !gameOver){
+    v=15;
+    beep(600,0.15);
+  }
+}
+
+document.addEventListener("keydown",e=>{
+  if(e.code==="Space") jump();
+});
+document.addEventListener("touchstart",jump);
+
+// ===== RESTART =====
+restartBtn.onclick=start;
+
+// ===== OYUN DÖVRÜ =====
+function loop(){
+  if(gameOver) return;
+
+  // fizika
+  v-=1;
+  y+=v;
+  if(y<20){y=20; v=0;}
+  player.style.bottom=y+"px";
+
+  // maneə
+  obsX-=speed;
+  if(obsX<-40){
+    obsX=window.innerWidth;
+    score++;
+    scoreEl.textContent="Score: "+score;
+    if(score%5===0) speed+=0.5;
+  }
+  obstacle.style.left=obsX+"px";
+
+  // toqquşma
+  const a=player.getBoundingClientRect();
+  const b=obstacle.getBoundingClientRect();
+  if(a.right>b.left && a.left<b.right && a.bottom>b.top && a.top<b.bottom){
+    gameOver=true;
+    beep(120,0.4);
+    overlay.style.display="flex";
+    return;
+  }
+
+  requestAnimationFrame(loop);
+}
+
+start();
+</script>
+
+</body>
+</html>
